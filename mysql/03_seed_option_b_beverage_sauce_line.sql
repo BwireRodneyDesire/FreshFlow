@@ -7,11 +7,12 @@ SET time_zone = '+00:00';
 
 START TRANSACTION;
 
+-- Scenario
 INSERT INTO demo_scenarios (scenario_code, scenario_name, description, owner_name)
 VALUES (
   'B',
   'Option B · Juice, water & tomato sauce demo',
-  'Fictional portfolio data for beverage and sauce products. No factory operational data is included.',
+  'Fictional portfolio data for beverage and sauce products.',
   'Dino'
 )
 ON DUPLICATE KEY UPDATE
@@ -20,12 +21,10 @@ ON DUPLICATE KEY UPDATE
   owner_name = VALUES(owner_name);
 
 SELECT scenario_id INTO @scenario_b_id
-FROM demo_scenarios
-WHERE scenario_code = 'B';
+FROM demo_scenarios WHERE scenario_code = 'B';
 
-INSERT INTO procurement_contacts (
-  scenario_id, contact_name, email_address, phone_number, preferred_channel, is_active
-)
+-- Procurement contact
+INSERT INTO procurement_contacts (scenario_id, contact_name, email_address, phone_number, preferred_channel, is_active)
 VALUES (
   @scenario_b_id, 'Dino', 'dino@example.test', '+00000000000', 'DASHBOARD', 1
 )
@@ -35,10 +34,8 @@ ON DUPLICATE KEY UPDATE
   preferred_channel = VALUES(preferred_channel),
   is_active = VALUES(is_active);
 
-INSERT INTO materials (
-  scenario_id, material_code, material_name, category, unit, safety_stock, reorder_lead_days,
-  public_source_name, public_source_url
-)
+-- Materials
+INSERT INTO materials (scenario_id, material_code, material_name, category, unit, safety_stock, reorder_lead_days, public_source_name, public_source_url)
 VALUES
   (@scenario_b_id, 'RM-MNG-101', 'Mango puree concentrate', 'Fruit concentrate', 'kg', 70.000, 9, 'USDA FoodData Central', 'https://fdc.nal.usda.gov/'),
   (@scenario_b_id, 'RM-SGR-102', 'Granulated sugar', 'Dry goods', 'kg', 150.000, 8, 'USDA FoodData Central', 'https://fdc.nal.usda.gov/'),
@@ -58,18 +55,18 @@ ON DUPLICATE KEY UPDATE
   public_source_url = VALUES(public_source_url),
   is_active = 1;
 
-SELECT material_id INTO @b_mango FROM materials WHERE scenario_id = @scenario_b_id AND material_code = 'RM-MNG-101';
-SELECT material_id INTO @b_sugar FROM materials WHERE scenario_id = @scenario_b_id AND material_code = 'RM-SGR-102';
+-- Get material IDs
+SELECT material_id INTO @b_mango  FROM materials WHERE scenario_id = @scenario_b_id AND material_code = 'RM-MNG-101';
+SELECT material_id INTO @b_sugar  FROM materials WHERE scenario_id = @scenario_b_id AND material_code = 'RM-SGR-102';
 SELECT material_id INTO @b_citric FROM materials WHERE scenario_id = @scenario_b_id AND material_code = 'RM-CIT-103';
-SELECT material_id INTO @b_water FROM materials WHERE scenario_id = @scenario_b_id AND material_code = 'RM-WTR-104';
-SELECT material_id INTO @b_pet FROM materials WHERE scenario_id = @scenario_b_id AND material_code = 'RM-PET-105';
-SELECT material_id INTO @b_caps FROM materials WHERE scenario_id = @scenario_b_id AND material_code = 'RM-CAP-106';
+SELECT material_id INTO @b_water  FROM materials WHERE scenario_id = @scenario_b_id AND material_code = 'RM-WTR-104';
+SELECT material_id INTO @b_pet    FROM materials WHERE scenario_id = @scenario_b_id AND material_code = 'RM-PET-105';
+SELECT material_id INTO @b_caps   FROM materials WHERE scenario_id = @scenario_b_id AND material_code = 'RM-CAP-106';
 SELECT material_id INTO @b_tomato FROM materials WHERE scenario_id = @scenario_b_id AND material_code = 'RM-TOM-107';
-SELECT material_id INTO @b_salt FROM materials WHERE scenario_id = @scenario_b_id AND material_code = 'RM-SLT-108';
+SELECT material_id INTO @b_salt   FROM materials WHERE scenario_id = @scenario_b_id AND material_code = 'RM-SLT-108';
 
-INSERT INTO material_batches (
-  material_id, batch_number, supplier_name, received_at, expiry_date, quantity_received, quantity_remaining
-)
+-- Batches
+INSERT INTO material_batches (material_id, batch_number, supplier_name, received_at, expiry_date, quantity_received, quantity_remaining)
 VALUES
   (@b_mango, 'MNG-2405-A', 'TropiPure Ingredients', DATE_SUB(CURDATE(), INTERVAL 28 DAY), DATE_ADD(CURDATE(), INTERVAL 11 DAY), 160.000, 61.000),
   (@b_mango, 'MNG-2406-B', 'TropiPure Ingredients', DATE_SUB(CURDATE(), INTERVAL 5 DAY), DATE_ADD(CURDATE(), INTERVAL 90 DAY), 220.000, 197.000),

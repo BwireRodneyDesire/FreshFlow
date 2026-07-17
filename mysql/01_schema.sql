@@ -217,13 +217,13 @@ SELECT
   m.safety_stock,
   m.reorder_lead_days,
   COALESCE(stock.on_hand, 0) AS on_hand,
-  usage.avg_daily_usage,
+  daily_usage.avg_daily_usage,                    -- changed here
   CASE
-    WHEN usage.avg_daily_usage > 0 THEN ROUND(COALESCE(stock.on_hand, 0) / usage.avg_daily_usage, 1)
+    WHEN daily_usage.avg_daily_usage > 0 THEN ROUND(COALESCE(stock.on_hand, 0) / daily_usage.avg_daily_usage, 1)
     ELSE NULL
   END AS projected_days_cover,
   CASE
-    WHEN usage.avg_daily_usage > 0 THEN DATE_ADD(CURDATE(), INTERVAL CEIL(COALESCE(stock.on_hand, 0) / usage.avg_daily_usage) DAY)
+    WHEN daily_usage.avg_daily_usage > 0 THEN DATE_ADD(CURDATE(), INTERVAL CEIL(COALESCE(stock.on_hand, 0) / daily_usage.avg_daily_usage) DAY)
     ELSE NULL
   END AS predicted_runout_date,
   oldest.oldest_expiry_date,
@@ -233,8 +233,8 @@ SELECT
   END AS oldest_batch_rul_days,
   CASE
     WHEN COALESCE(stock.on_hand, 0) <= m.safety_stock THEN 'LOW'
-    WHEN usage.avg_daily_usage > 0
-      AND (COALESCE(stock.on_hand, 0) / usage.avg_daily_usage) <= (m.reorder_lead_days + 3) THEN 'WATCH'
+    WHEN daily_usage.avg_daily_usage > 0
+      AND (COALESCE(stock.on_hand, 0) / daily_usage.avg_daily_usage) <= (m.reorder_lead_days + 3) THEN 'WATCH'
     ELSE 'HEALTHY'
   END AS stock_status
 FROM materials AS m
@@ -250,7 +250,7 @@ LEFT JOIN (
   FROM material_daily_usage
   WHERE usage_date >= DATE_SUB(CURDATE(), INTERVAL 13 DAY)
   GROUP BY material_id
-) AS usage ON usage.material_id = m.material_id
+) AS daily_usage ON daily_usage.material_id = m.material_id     -- changed here
 LEFT JOIN (
   SELECT material_id, MIN(expiry_date) AS oldest_expiry_date
   FROM material_batches
